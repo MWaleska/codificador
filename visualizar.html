@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Visualizar Documentos - Sistema de Arquivologia</title>
+  <style>
+    /* ===== SISTEMA DE CORES E TEMAS ===== */
+    :root {
+      /* Tema claro (padrão) */
+      --bg-color: #f5f7fa;
+      --container-bg: white;
+      --text-color: #333;
+      --primary-color: #c41e3a;
+      --primary-hover: #dc3545;
+      --success-color: #28a745;
+      --success-hover: #20c997;
+      --info-color: #007bff;
+      --info-hover: #17a2b8;
+      --warning-color: #ffc107;
+      --warning-hover: #fd7e14;
+      --secondary-color: #6c757d;
+      --secondary-hover: #495057;
+      --edit-color: #fd7e14;
+      --edit-hover: #e55a00;
+      --border-color: #e9ecef;
+      --input-bg: white;
+      --table-header-bg: #495057;
+      --shadow-color: rgba(0, 0, 0, 0.1);
+      --selected-bg: #e3f2fd;
+      --primary-color-rgb: 196, 30, 58;
+    }
+
+    [data-theme="dark"] {
+      /* Tema escuro */
+      --bg-color: #1a1a1a;
+      --container-bg: #2d2d2d;
+      --text-color: #e0e0e0;
+      --primary-color: #ff4444;
+      --primary-hover: #ff6666;
+      --success-color: #4CAF50;
+      --success-hover: #66BB6A;
+      --info-color: #61DAFB;
+      --info-hover: #2196F3;
+      --warning-color: #FFD700;
+      --warning-hover: #FFA000;
+      --secondary-color: #999999;
+      --secondary-hover: #777777;
+      --edit-color: #FF8C00;
+      --edit-hover: #FF7F50;
+      --border-color: #555;
+      --input-bg: #3d3d3d;
+      --table-header-bg: #404040;
+      --shadow-color: rgba(0, 0, 0, 0.3);
+      --selected-bg: #4A90E2;
+      --primary-color-rgb: 255, 68, 68;
+    }
+
+    /* ===== RESET E BASE ===== */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: var(--bg-color);
+      min-height: 100vh;
+      padding: 20px;
+      color: var(--text-color);
+      transition: all 0.3s ease;
+    }
+
+    /* ===== BOTÃO DE TEMA ===== */
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      font-size: 20px;
+      cursor: pointer;
+      z-index: 1000;
+      transition: all 0.3s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 15px var(--shadow-color);
+    }
+
+    .theme-toggle:hover {
+      background: var(--primary-hover);
+      transform: scale(1.1);
+    }
+
+    /* ===== CONTAINER PRINCIPAL ===== */
+    .main-container {
+      max-width: 95vw;
+      width: 100%;
+      margin: 0 auto;
+      background: var(--container-bg);
+      border-radius: 15px;
+      box-shadow: 0 10px 30px var(--shadow-color);
+      padding: 30px;
+      text-align: center;
+      min-height: 85vh;
+      transition: all 0.3s ease;
+    }
+
+    /* ===== LOGO E TÍTULO ===== */
+    .logo {
+      width: 120px;
+      height: auto;
+      margin-bottom: 20px;
+      filter: drop-shadow(0 2px 4px var(--shadow-color));
+    }
+
+    h1 {
+      color: var(--primary-color);
+      font-size: 2.2em;
+      font-weight: 600;
+      margin-bottom: 30px;
+      text-shadow: 0 2px 4px var(--shadow-color);
+    }
+
+    /* ===== BOTÕES PRINCIPAIS ===== */
+    .main-buttons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+
+    .btn-main {
+      padding: 15px 25px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-main::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    .btn-main:hover::before {
+      left: 100%;
+    }
+
+    .btn-main:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px var(--shadow-color);
+    }
+
+    .btn-green {
+      background: linear-gradient(135deg, var(--success-color), var(--success-hover));
+      color: white;
+    }
+
+    .btn-blue {
+      background: linear-gradient(135deg, var(--info-color), var(--info-hover));
+      color: white;
+    }
+
+    .btn-back {
+      background: linear-gradient(135deg, var(--secondary-color), var(--secondary-hover));
+      color: white;
+    }
+
+    /* ===== STATUS DO SISTEMA ===== */
+    .status-info {
+      background: linear-gradient(135deg, var(--container-bg), var(--selected-bg));
+      border-radius: 12px;
+      padding: 20px;
+      margin: 25px 0;
+      border-left: 5px solid var(--info-color);
+      text-align: left;
+      box-shadow: 0 4px 15px var(--shadow-color);
+      transition: all 0.3s ease;
+    }
+
+    .status-info:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px var(--shadow-color);
+    }
+
+    .status-info h3 {
+      color: var(--secondary-hover);
+      margin-bottom: 15px;
+      font-size: 1.2em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-text {
+      color: var(--text-color);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .status-text strong {
+      color: var(--primary-color);
+    }
+
+    /* ===== CAMPO DE BUSCA ===== */
+    .search-section {
+      margin: 30px 0;
+      background: var(--container-bg);
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px var(--shadow-color);
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 15px 20px;
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      font-size: 16px;
+      margin-bottom: 15px;
+      transition: all 0.3s ease;
+      background: var(--input-bg);
+      color: var(--text-color);
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--info-color);
+      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+      transform: translateY(-2px);
+    }
+
+    .search-buttons {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 15px;
+    }
+
+    .btn-search {
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-search:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px var(--shadow-color);
+    }
+
+    .btn-search:first-child {
+      background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+      color: white;
+    }
+
+    .btn-clear {
+      background: linear-gradient(135deg, var(--secondary-color), var(--secondary-hover));
+      color: white;
+    }
+
+    /* ===== CONTROLES DE EXPORTAÇÃO ===== */
+    .export-controls {
+      background: linear-gradient(135deg, var(--success-color), var(--success-hover));
+      border-radius: 15px;
+      padding: 25px;
+      margin: 25px 0;
+      color: white;
+      box-shadow: 0 6px 20px rgba(40, 167, 69, 0.3);
+      transition: all 0.3s ease;
+    }
+
+    .export-controls:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(40, 167, 69, 0.4);
+    }
+
+    .export-controls h3 {
+      margin: 0 0 20px 0;
+      font-size: 1.3em;
+      text-align: center;
+    }
+
+    .selection-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 15px;
+    }
+
+    #contador-selecionados {
+      font-weight: bold;
+      font-size: 18px;
+      background: rgba(255,255,255,0.2);
+      padding: 8px 15px;
+      border-radius: 20px;
+    }
+
+    .selection-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-small {
+      padding: 8px 15px;
+      font-size: 12px;
+      border: none;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: rgba(255,255,255,0.2);
+      color: white;
+      font-weight: 600;
+    }
+
+    .btn-small:hover {
+      background: rgba(255,255,255,0.3);
+      transform: scale(1.05);
+    }
+
+    .export-buttons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
+    }
+
+    .btn-export {
+      padding: 15px 20px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-export::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s;
+    }
+
+    .btn-export:hover::before {
+      left: 100%;
+    }
+
+    .btn-export:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    }
+
+    .btn-export.btn-success {
+      background: linear-gradient(135deg, #28a745, #20c997);
+      color: white;
+    }
+
+    .btn-export.btn-info {
+      background: linear-gradient(135deg, #007bff, #17a2b8);
+      color: white;
+    }
+
+    .btn-export.btn-warning {
+      background: linear-gradient(135deg, #ffc107, #fd7e14);
+      color: #212529;
+    }
+
+    .btn-export.btn-danger {
+      background: linear-gradient(135deg, #dc3545, #c82333);
+      color: white;
+    }
+
+    /* ===== TABELA ===== */
+    .table-container {
+      margin: 30px 0;
+      background: var(--container-bg);
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 6px 25px var(--shadow-color);
+      width: 100%;
+      overflow-x: auto;
+      transition: all 0.3s ease;
+    }
+
+    .table-container:hover {
+      box-shadow: 0 8px 30px var(--shadow-color);
+    }
+
+    .doc-table {
+      width: 100%;
+      min-width: 1200px;
+      border-collapse: collapse;
+    }
+
+    .doc-table th {
+      background: linear-gradient(135deg, var(--table-header-bg), var(--secondary-color));
+      color: white;
+      padding: 18px 12px;
+      text-align: left;
+      font-weight: 600;
+      font-size: 14px;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    .doc-table td {
+      padding: 15px 12px;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 13px;
+      vertical-align: middle;
+      color: var(--text-color);
+      transition: all 0.2s ease;
+    }
+
+    .doc-table tr:hover {
+      background: linear-gradient(90deg, transparent, rgba(var(--primary-color-rgb), 0.05), transparent);
+      transform: scale(1.01);
+    }
+
+    .doc-table tr.selected {
+      background: var(--selected-bg);
+      box-shadow: inset 3px 0 0 var(--info-color);
+    }
+
+    /* ===== BOTÕES DE AÇÃO ===== */
+    .action-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 120px;
+    }
+
+    .action-btn {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .action-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transition: left 0.3s;
+    }
+
+    .action-btn:hover::before {
+      left: 100%;
+    }
+
+    .action-btn:hover {
+      transform: scale(1.05);
+      box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--info-color), #0056b3);
+      color: white;
+    }
+
+    .btn-success {
+      background: linear-gradient(135deg, var(--success-color), #1e7e34);
+      color: white;
+    }
+
+    .btn-info {
+      background: linear-gradient(135deg, var(--info-color), #117a8b);
+      color: white;
+    }
+
+    .btn-warning {
+      background: linear-gradient(135deg, var(--warning-color), #e0a800);
+      color: #212529;
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, var(--primary-hover), var(--primary-color));
+      color: white;
+    }
+
+    .btn-edit {
+      background: linear-gradient(135deg, var(--edit-color), var(--edit-hover));
+      color: white;
+    }
+
+    /* ===== MODAL DE EDIÇÃO ===== */
+    .edit-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.8);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1003;
+      backdrop-filter: blur(5px);
+    }
+
+    .edit-modal.show {
+      display: flex;
+    }
+
+    .edit-content {
+      background: var(--container-bg);
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 15px 50px rgba(0,0,0,0.5);
+      max-width: 800px;
+      width: 90%;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .edit-header {
+      display: flex;
+      align-items: center;
+      justify-content: between;
+      margin-bottom: 25px;
+      border-bottom: 2px solid var(--border-color);
+      padding-bottom: 15px;
+    }
+
+    .edit-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--edit-color);
+      flex: 1;
+    }
+
+    .edit-close {
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .edit-close:hover {
+      background: var(--primary-hover);
+      transform: scale(1.1);
+    }
+
+    .edit-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 25px;
+    }
+
+    .edit-field {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .edit-field.full-width {
+      grid-column: 1 / -1;
+    }
+
+    .edit-label {
+      font-weight: 600;
+      color: var(--text-color);
+      margin-bottom: 8px;
+      font-size: 14px;
+    }
+
+    .edit-input {
+      padding: 12px 15px;
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 14px;
+      background: var(--input-bg);
+      color: var(--text-color);
+      transition: all 0.3s ease;
+    }
+
+    .edit-input:focus {
+      outline: none;
+      border-color: var(--edit-color);
+      box-shadow: 0 0 0 3px rgba(253, 126, 20, 0.1);
+    }
+
+    .edit-textarea {
+      min-height: 80px;
+      resize: vertical;
+    }
+
+    .edit-info {
+      background: linear-gradient(135deg, var(--selected-bg), rgba(0, 123, 255, 0.1));
+      border: 2px solid var(--info-color);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 25px;
+      color: var(--text-color);
+    }
+
+    .edit-info h4 {
+      color: var(--info-color);
+      margin-bottom: 10px;
+      font-size: 16px;
+    }
+
+    .edit-info p {
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 8px;
+    }
+
+    .edit-actions {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      padding-top: 20px;
+      border-top: 2px solid var(--border-color);
+    }
+
+    .edit-btn {
+      padding: 15px 30px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .edit-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transition: left 0.3s;
+    }
+
+    .edit-btn:hover::before {
+      left: 100%;
+    }
+
+    .edit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    }
+
+    .edit-btn-save {
+      background: linear-gradient(135deg, var(--success-color), var(--success-hover));
+      color: white;
+    }
+
+    .edit-btn-cancel {
+      background: linear-gradient(135deg, var(--secondary-color), var(--secondary-hover));
+      color: white;
+    }
+
+    .edit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .edit-btn:disabled:hover {
+      transform: none;
+      box-shadow: none;
+    }
+
+    /* ===== QR CODE CONTAINER ===== */
+    .qr-container {
+      margin-top: 20px;
+      padding: 25px;
+      background: linear-gradient(135deg, var(--container-bg), var(--selected-bg));
+      border-radius: 15px;
+      text-align: center;
+      display: none;
+      border: 3px solid var(--info-color);
+      box-shadow: 0 8px 30px var(--shadow-color);
+      transition: all 0.4s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .qr-container::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, #007bff, #28a745, #ffc107, #dc3545);
+      animation: qr-rainbow 3s linear infinite;
+    }
+
+    @keyframes qr-rainbow {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    .qr-container.show {
+      display: block !important;
+      animation: qr-slide-in 0.5s ease-out;
+    }
+
+    @keyframes qr-slide-in {
+      from {
+        opacity: 0;
+        transform: translateY(-30px) scale(0.8);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .qr-header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 15px;
+      margin-bottom: 20px;
+      padding: 15px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+      backdrop-filter: blur(10px);
+    }
+
+    .qr-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: bold;
+      color: white;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+
+    .qr-icon.arquivo {
+      background: linear-gradient(135deg, var(--success-color), var(--success-hover));
+    }
+
+    .qr-icon.info {
+      background: linear-gradient(135deg, var(--info-color), var(--info-hover));
+    }
+
+    .qr-title {
+      font-weight: 600;
+      color: var(--text-color);
+      font-size: 16px;
+    }
+
+    .qr-subtitle {
+      font-size: 12px;
+      color: var(--secondary-color);
+      margin-top: 5px;
+    }
+
+    .qr-canvas-container {
+      position: relative;
+      display: inline-block;
+      margin: 20px 0;
+    }
+
+    .qr-canvas-container canvas {
+      border: 4px solid var(--container-bg);
+      border-radius: 15px;
+      box-shadow: 0 8px 25px var(--shadow-color);
+      transition: all 0.3s ease;
+    }
+
+    .qr-canvas-container:hover canvas {
+      transform: scale(1.05);
+      box-shadow: 0 12px 35px var(--shadow-color);
+    }
+
+    .qr-info-panel {
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+      padding: 15px;
+      margin: 20px 0;
+      border-left: 4px solid var(--info-color);
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.6;
+      backdrop-filter: blur(5px);
+    }
+
+    .qr-info-panel strong {
+      color: var(--primary-color);
+    }
+
+    .qr-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    .qr-btn {
+      padding: 10px 18px;
+      font-size: 12px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .qr-btn::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transition: left 0.3s;
+    }
+
+    .qr-btn:hover::before {
+      left: 100%;
+    }
+
+    .qr-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    }
+
+    .qr-btn-download {
+      background: linear-gradient(135deg, var(--success-color), var(--success-hover));
+      color: white;
+    }
+
+    .qr-btn-copy {
+      background: linear-gradient(135deg, var(--info-color), var(--info-hover));
+      color: white;
+    }
+
+    .qr-btn-test {
+      background: linear-gradient(135deg, var(--warning-color), var(--warning-hover));
+      color: #212529;
+    }
+
+    .qr-btn-hide {
+      background: linear-gradient(135deg, var(--secondary-color), var(--secondary-hover));
+      color: white;
+    }
+
+    /* ===== LOADING E MENSAGENS ===== */
+    .loading {
+      text-align: center;
+      padding: 50px;
+      color: var(--secondary-color);
+    }
+
+    .loading .spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid var(--border-color);
+      border-top: 4px solid var(--info-color);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 25px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .error-display, .success-display {
+      padding: 25px;
+      border-radius: 12px;
+      margin: 25px 0;
+      text-align: left;
+      box-shadow: 0 4px 15px var(--shadow-color);
+    }
+
+    .error-display {
+      background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+      border: 2px solid #dc3545;
+      color: #721c24;
+    }
+
+    .success-display {
+      background: linear-gradient(135deg, #d4edda, #c3e6cb);
+      border: 2px solid #28a745;
+      color: #155724;
+    }
+
+    /* ===== TOAST NOTIFICATIONS ===== */
+    .toast-notification {
+      position: fixed;
+      top: 80px;
+      right: 20px;
+      padding: 18px 25px;
+      border-radius: 12px;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+      z-index: 1001;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      animation: toast-slide-in 0.5s ease-out;
+      max-width: 400px;
+      backdrop-filter: blur(10px);
+    }
+
+    @keyframes toast-slide-in {
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .toast-notification.success {
+      background: linear-gradient(135deg, var(--success-color), var(--success-hover));
+      color: white;
+    }
+
+    .toast-notification.error {
+      background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+      color: white;
+    }
+
+    .toast-notification.warning {
+      background: linear-gradient(135deg, var(--warning-color), var(--warning-hover));
+      color: #212529;
+    }
+
+    .toast-notification.info {
+      background: linear-gradient(135deg, var(--info-color), var(--info-hover));
+      color: white;
+    }
+
+    /* ===== RESPONSIVO ===== */
+    @media (max-width: 1200px) {
+      .main-container {
+        max-width: 98vw;
+        padding: 25px;
+      }
+      .export-buttons {
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      }
+    }
+
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+      .main-container {
+        padding: 20px;
+        margin: 5px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+      .main-buttons {
+        grid-template-columns: 1fr;
+      }
+      .search-buttons {
+        grid-template-columns: 1fr;
+      }
+      .selection-info {
+        flex-direction: column;
+        text-align: center;
+      }
+      .export-buttons {
+        grid-template-columns: 1fr;
+      }
+      .doc-table {
+        font-size: 11px;
+        min-width: 800px;
+      }
+      .doc-table th,
+      .doc-table td {
+        padding: 10px 6px;
+      }
+      .action-buttons {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .action-btn {
+        font-size: 10px;
+        padding: 6px 10px;
+      }
+      .qr-container {
+        padding: 20px;
+      }
+      .qr-buttons {
+        flex-direction: column;
+      }
+      .edit-form {
+        grid-template-columns: 1fr;
+      }
+      .edit-content {
+        width: 95%;
+        padding: 20px;
+      }
+      .theme-toggle {
+        width: 45px;
+        height: 45px;
+        font-size: 18px;
+      }
+    }
+
+    /* ===== LARGURAS DAS COLUNAS ===== */
+    .doc-table th:nth-child(1) { width: 60px; }
+    .doc-table th:nth-child(2) { width: 200px; }
+    .doc-table th:nth-child(3) { width: 120px; }
+    .doc-table th:nth-child(4) { width: 100px; }
+    .doc-table th:nth-child(5) { width: 150px; }
+    .doc-table th:nth-child(6) { width: 130px; }
+    .doc-table th:nth-child(7) { width: 80px; }
+    .doc-table th:nth-child(8) { width: 120px; }
+    .doc-table th:nth-child(9) { width: 130px; }
+    .doc-table th:nth-child(10) { width: 130px; }
+    .doc-table th:nth-child(11) { width: 120px; }
+    .doc-table th:nth-child(12) { width: 160px; }
+  </style>
+</head>
+
+<body>
+  <button id="theme-toggle" class="theme-toggle">☀️</button>
+
+  <div class="main-container">
+      
+    <img src="fcja.png" class="logo" alt="Logo FCJA" />
+    <h1>📋 Visualizar Documentos</h1>
+
+     
+    <div class="main-buttons">
+      <button class="btn-main btn-back" onclick="voltarPagina()">
+        ← Voltar
+      </button>
+      <button class="btn-main btn-green" onclick="carregarDados()">
+        🔄 Recarregar Dados
+      </button>
+      <button class="btn-main btn-blue" onclick="testarConexao()">
+        🔗 Verificar Conexão
+      </button>
+    </div>
+
+     Status do sistema 
+    <div class="status-info">
+      <h3>📊 Status do Sistema</h3>
+      <div class="status-text">
+        <strong>Servidor:</strong> <span id="status-servidor">🔄 Verificando...</span><br>
+        <strong>Documentos:</strong> <span id="total-docs">0</span> encontrados<br>
+        <strong>QR Code:</strong> <span id="status-qr">🔄 Inicializando sistema QR...</span><br>
+        <strong>Tema:</strong> <span id="status-tema">Claro</span>
+      </div>
+    </div>
+ 
+    <div class="search-section">
+      <input
+        type="text"
+        id="busca"
+        class="search-input"
+        placeholder="🔍 Buscar por Arquivo, Fundo, Tipo, Série..."
+      />
+      <div class="search-buttons">
+        <button class="btn-search" onclick="buscarDocumentos()">
+          🔍 Buscar
+        </button>
+        <button class="btn-search btn-clear" onclick="limparBusca()">
+          🗑️ Limpar
+        </button>
+      </div>
+    </div>
+
+
+    <div class="export-controls" id="export-controls" style="display: none;">
+      <h3>📋 Exportação em Lote</h3>
+      <div class="selection-info">
+        <span id="contador-selecionados">0 selecionados</span>
+        <div class="selection-buttons">
+          <button onclick="selecionarTodos()" class="btn-small">✅ Todos</button>
+          <button onclick="deselecionarTodos()" class="btn-small">❌ Limpar</button>
+        </div>
+      </div>
+      <div class="export-buttons">
+        <button onclick="exportarSelecionadosWord()" class="btn-export btn-success">
+          📄 Word
+        </button>
+        <button onclick="exportarSelecionadosExcel()" class="btn-export btn-info">
+          📊 Excel
+        </button>
+        <button onclick="gerarQRSelecionados()" class="btn-export btn-warning">
+          📱 QR Individuais
+        </button>
+        <button onclick="gerarQRLista()" class="btn-export btn-danger">
+          📋 QR da Lista
+        </button>
+        <button onclick="ocultarTodosQRs()" class="btn-export" style="background: linear-gradient(135deg, var(--secondary-color), var(--secondary-hover)); color: white;">
+          👁️ Ocultar QRs
+        </button>
+      </div>
+    </div>
+ 
+    <div id="qr-lista-container" class="qr-container" style="max-width: 700px; margin: 25px auto;">
+      <h4 style="color: var(--info-color); margin-bottom: 20px;">📋 QR Code da Lista Selecionada</h4>
+      <div id="qr-lista"></div>
+    </div>
+
+    <div class="table-container">
+      <div id="tabelaDocumentos">
+        <div class="loading">
+          <div class="spinner"></div>
+          <p><strong>Carregando documentos...</strong></p>
+          <p><small>Conectando com o servidor Flask...</small></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    
+  <div id="edit-modal" class="edit-modal">
+    <div class="edit-content">
+      <div class="edit-header">
+        <div class="edit-title">✏️ Editar Documento</div>
+        <button class="edit-close" onclick="fecharModalEdicao()">×</button>
+      </div>
+
+      <div class="edit-info">
+        <h4>📋 Informações do Documento</h4>
+        <p><strong>ID:</strong> <span id="edit-doc-id">-</span></p>
+        <p><strong>Criado em:</strong> <span id="edit-doc-created">-</span></p>
+        <p><strong>Última atualização:</strong> <span id="edit-doc-updated">-</span></p>
+      </div>
+
+     
+      <form id="edit-form" class="edit-form">
+        <div class="edit-field full-width">
+          <label class="edit-label">📄 Arquivo</label>
+          <textarea id="edit-arquivo" class="edit-input edit-textarea" placeholder="Nome do arquivo ou documento"></textarea>
+        </div>
+
+        <div class="edit-field">
+          <label class="edit-label">📎 Tipo de Arquivo</label>
+          <input type="text" id="edit-tipoarquivo" class="edit-input" placeholder="Ex: PDF, DOC, IMG">
+        </div>
+
+        <div class="edit-field">
+          <label class="edit-label">🏛️ Fundo</label>
+          <input type="text" id="edit-fundo" class="edit-input" placeholder="Fundo documental">
+        </div>
+
+        <div class="edit-field">
+          <label class="edit-label">👥 Grupo</label>
+          <input type="text" id="edit-grupo" class="edit-input" placeholder="Grupo documental">
+        </div>
+
+        <div class="edit-field">
+          <label class="edit-label">📂 Subgrupo</label>
+          <input type="text" id="edit-subgrupo" class="edit-input" placeholder="Subgrupo documental">
+        </div>
+
+        <div class="edit-field">
+          <label class="edit-label">📋 Série</label>
+          <input type="text" id="edit-serie" class="edit-input" placeholder="Série documental">
+        </div>
+
+        <div class="edit-field">
+          <label class="edit-label">🏷️ Tipo</label>
+          <input type="text" id="edit-tipo" class="edit-input" placeholder="Tipo documental">
+        </div>
+
+        <div class="edit-field">
+          <label class="edit-label">📊 Quantidade</label>
+          <input type="text" id="edit-qtd" class="edit-input" placeholder="Quantidade">
+        </div>
+
+        <div class="edit-field">
+          <label class="edit-label">📅 Datas</label>
+          <input type="text" id="edit-datas" class="edit-input" placeholder="Ex: 2023, 1990-2000, 15/03/2023">
+        </div>
+
+        <div class="edit-field full-width">
+          <label class="edit-label">📁 Dossiê</label>
+          <textarea id="edit-dossie" class="edit-input edit-textarea" placeholder="Informações do dossiê"></textarea>
+        </div>
+      </form>
+
+      <div class="edit-actions">
+        <button id="edit-btn-save" class="edit-btn edit-btn-save" onclick="salvarEdicaoDocumento()">
+          💾 Salvar Alterações
+        </button>
+        <button class="edit-btn edit-btn-cancel" onclick="fecharModalEdicao()">
+          ❌ Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

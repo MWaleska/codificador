@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Gerenciar Usuários - Sistema de Arquivologia</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .highlight {
+      background-color: yellow;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <!-- Botão de tema -->
+  <button id="theme-toggle" class="theme-toggle">🌙</button>
+
+  <div class="main-container">
+    <img src="fcja.png" class="logo" alt="Logo FCJA" />
+    <h2>👥 Gerenciar Usuários</h2>
+    
+    <!-- Campo de busca -->
+    <div class="filter-container">
+      <input type="text" id="buscaUsuario" placeholder="🔍 Buscar por nome de usuário ou tipo..." class="form-input">
+      <button onclick="buscarUsuarios()" class="btn-primary">🔍 Buscar</button>
+      <button onclick="limparBusca()" class="btn-primary" style="background: #6b7280;">🗑️ Limpar</button>
+    </div>
+    
+    <div class="action-buttons">
+      <button onclick="window.location='admin.html'" style="background: var(--primary-color);">
+        ← Voltar ao Painel
+      </button>
+      <button onclick="carregarUsuarios()" style="background: var(--primary-color);">
+        🔄 Atualizar Lista
+      </button>
+    </div>
+    
+    <div id="tabelaUsuarios">
+      <div class="loading">
+        <p>🔄 Carregando usuários...</p>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <script>
+    let usuariosCarregados = [];
+
+    // Variável para armazenar todos os usuários
+    let todosUsuarios = [];
+
+    async function carregarUsuarios() {
+      try {
+        document.getElementById('tabelaUsuarios').innerHTML = '<div class="loading"><p>🔄 Carregando usuários...</p></div>';
+        
+        const resposta = await fetch("http://localhost:5000/ver_usuarios");
+        if (!resposta.ok) {
+          throw new Error(`HTTP ${resposta.status}`);
+        }
+        
+        usuariosCarregados = await resposta.json();
+        todosUsuarios = [...usuariosCarregados]; // Armazenar cópia para busca
+        renderTabelaUsuarios(usuariosCarregados);
+      } catch (e) {
+        console.error("Erro ao carregar usuários:", e);
+        document.getElementById('tabelaUsuarios').innerHTML = `
+          <div style="background: #ffebee; border: 1px solid #ffcdd2; color: #c62828; padding: 20px; border-radius: 8px; text-align: center; margin: 20px 0;">
+            <h3>❌ Erro ao carregar usuários</h3>
+            <p>Não foi possível conectar com o servidor. Verifique se o Flask está rodando.</p>
+            <button onclick="carregarUsuarios()" style="margin-top: 10px; background: var(--primary-color); color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">🔄 Tentar Novamente</button>
+          </div>
+        `;
+      }
+    }
+
+    function renderTabelaUsuarios(usuarios) {
+      const tabela = document.getElementById("tabelaUsuarios");
+      const usuarioLogado = localStorage.getItem('usuarioLogado') || 'admin';
+      const termoBusca = document.getElementById('buscaUsuario')?.value.toLowerCase().trim() || '';
+      
+      if (usuarios.length === 0) {
+        const mensagem = termoBusca ? 
+          `<h3>🔍 Nenhum usuário encontrado</h3><p>Não há usuários que correspondam à busca "${termoBusca}".</p>` :
+          `<h3>📭 Nenhum usuário encontrado</h3><p>Não há usuários cadastrados no sistema.</p>`;
+        
+        tabela.innerHTML = `
+          <div style="background: #e8f5e8; border: 1px solid #c8e6c9; color: #2e7d32; padding: 20px; border-radius: 8px; text-align: center; margin: 20px 0;">
+            ${mensagem}
+          </div>
+        `;
+        return;
+      }
+      
+      // Função para destacar texto encontrado
+      function destacarTexto(texto, termo) {
+        if (!termo) return texto;
+        const regex = new RegExp(`(${termo})`, 'gi');
+        return texto.replace(regex, '<span class="highlight">$1</span>');
+      }
+      
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th>👤 Usuário</th>
+              <th>🏷️ Tipo</th>
+              <th>📅 Criado em</th>
+              <th>⚡ Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+      
+      usuarios.forEach(usuario => {
+        const tipoIcon = usuario.tipo === 'administrador' ? '👑' :
+                         usuario.tipo === 'editor' ? '📝' : '✏️';
+        const dataCriacao = usuario.created_at ? 
+          new Date(usuario.created_at).toLocaleDateString('pt-BR') : 'N/A';
+        
+        // Destacar texto encontrado
+        const nomeDestacado = destacarTexto(usuario.usuario, termoBusca);
+        const tipoDestacado = destacarTexto(usuario.tipo, termoBusca);
+        
+        html += `
+          <tr>
+            <td><strong>${nomeDestacado}</strong></td>
+            <td>${tipoIcon} ${tipoDestacado}</td>
+            <td>${dataCriacao}</td>
+            <td>
+              ${usuario.usuario !== usuarioLogado ? 
+                `<button onclick="excluirUsuario('${usuario.usuario}')"
+                         style="background: var(--primary-color); color: white; border: none; padding: 8px 16px; border-radius: 5px; cursor: pointer; font-size: 12px;">
+                   🗑️ Excluir
+                 </button>` : 
+                `<span style="color: #ff9800; font-size: 12px;">
+                   🔒 Usuário atual
+                 </span>`
+              }
+            </td>
+          </tr>
+        `;
+      });
+      
+      html += '</tbody></table>';
+      tabela.innerHTML = html;
+    }
+
+    // Função de busca
+    function buscarUsuarios() {
+      const termoBusca = document.getElementById('buscaUsuario').value.toLowerCase().trim();
+      
+      if (!termoBusca) {
+        renderTabelaUsuarios(todosUsuarios);
+        return;
+      }
+      
+      const usuariosFiltrados = todosUsuarios.filter(usuario => {
+        return usuario.usuario.toLowerCase().includes(termoBusca) ||
+               usuario.tipo.toLowerCase().includes(termoBusca);
+      });
+      
+      renderTabelaUsuarios(usuariosFiltrados);
+      
+      // Mostrar resultado da busca
+      const resultado = document.getElementById('resultadoBusca') || document.createElement('div');
+      resultado.id = 'resultadoBusca';
+      resultado.style.cssText = 'text-align: center; margin: 10px 0; padding: 10px; background: #e3f2fd; border-radius: 5px; color: #1976d2;';
+      resultado.innerHTML = `📊 Encontrados ${usuariosFiltrados.length} usuário(s) para "${termoBusca}"`;
+      
+      const tabela = document.getElementById('tabelaUsuarios');
+      if (!document.getElementById('resultadoBusca')) {
+        tabela.parentNode.insertBefore(resultado, tabela);
+      }
+    }
+
+    // Função para limpar busca
+    function limparBusca() {
+      document.getElementById('buscaUsuario').value = '';
+      renderTabelaUsuarios(todosUsuarios);
+      
+      // Remover resultado da busca
+      const resultado = document.getElementById('resultadoBusca');
+      if (resultado) {
+        resultado.remove();
+      }
+    }
+
+    async function excluirUsuario(nomeUsuario) {
+      if (!confirm(`❌ Tem certeza que deseja excluir o usuário "${nomeUsuario}"?\n\nEsta ação não pode ser desfeita.`)) {
+        return;
+      }
+      
+      try {
+        const resposta = await fetch("http://localhost:5000/excluir_usuario", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            usuario: nomeUsuario,
+            tipo_usuario: localStorage.getItem('tipoUsuario'),
+            usuario_admin: localStorage.getItem('usuarioLogado') || 'admin'
+          })
+        });
+        
+        const data = await resposta.json();
+        
+        if (data.status === "ok") {
+          alert("✅ Usuário excluído com sucesso!");
+          carregarUsuarios(); // Recarregar a lista
+        } else {
+          alert("❌ Erro ao excluir usuário: " + (data.mensagem || "Erro desconhecido"));
+        }
+      } catch (e) {
+        console.error("Erro ao excluir usuário:", e);
+        alert("❌ Erro na comunicação com o servidor.");
+      }
+    }
+
+    // Carregar usuários ao inicializar a página
+    document.addEventListener('DOMContentLoaded', function() {
+      const buscaInput = document.getElementById('buscaUsuario');
+      if (buscaInput) {
+        buscaInput.addEventListener('keypress', function(e) {
+          if (e.key === 'Enter') {
+            buscarUsuarios();
+          }
+        });
+        
+        // Busca em tempo real (opcional)
+        buscaInput.addEventListener('input', function() {
+          if (this.value.length === 0) {
+            limparBusca();
+          } else if (this.value.length >= 2) {
+            buscarUsuarios();
+          }
+        });
+      }
+      // Verificar se é administrador
+      const tipoUsuario = localStorage.getItem('tipoUsuario');
+      if (tipoUsuario !== 'administrador') {
+        alert('❌ Acesso negado! Apenas administradores podem gerenciar usuários.');
+        window.location.href = 'index.html';
+        return;
+      }
+      
+      carregarUsuarios();
+    });
+  </script>
+</body>
+</html>

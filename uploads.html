@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerenciar Uploads - Sistema de Arquivologia</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Botão de tema -->
+  <button id="theme-toggle" class="theme-toggle">🌙</button>
+  
+  <div class="main-container">
+    <img src="fcja.png" class="logo" alt="Logo FCJA" />
+    <h2>📁 Gerenciar Uploads</h2>
+    
+    <!-- Botões principais -->
+    <div class="nav-buttons">
+      <button id="btnVoltar" class="btn-main">← Voltar</button>
+      <button onclick="carregarUploads()" class="btn-main" >🔄 Atualizar Lista</button>
+      </div>
+    
+    <!-- Status do sistema -->
+    <div class="status-info">
+      <h3>📊 Status dos Uploads</h3>
+      <div class="status-text">
+        <strong>Total de arquivos:</strong> <span id="total-arquivos">0</span><br>
+        <strong>Arquivos filtrados:</strong> <span id="arquivos-filtrados">0</span><br>
+        <strong>Servidor:</strong> <span id="status-servidor">🔄 Verificando...</span>
+      </div>
+    </div>
+
+    <!-- Filtros de Busca -->
+    <div class="filter-section">
+      <h3 class="filter-title">🔍 Filtros de Busca</h3>
+      
+      <div class="filter-row">
+        <input 
+          type="text" 
+          id="filtro-busca" 
+          placeholder="🔍 Buscar por nome, tipo, tamanho..."
+          class="filter-input"
+        />
+        <select id="filtro-tipo" class="filter-select">
+          <option value="">Todos os tipos</option>
+          <option value="imagem">🖼️ Imagens</option>
+          <option value="documento">📄 Documentos</option>
+          <option value="video">🎥 Vídeos</option>
+          <option value="audio">🎵 Áudios</option>
+          <option value="arquivo">📦 Arquivos</option>
+        </select>
+        <select id="filtro-tamanho" class="filter-select">
+          <option value="">Todos os tamanhos</option>
+          <option value="pequeno">Pequeno (&lt; 1MB)</option>
+          <option value="medio">Médio (1-10MB)</option>
+          <option value="grande">Grande (&gt; 10MB)</option>
+        </select>
+      </div>
+
+      <div class="filter-buttons">
+        <button onclick="aplicarFiltros()" class="btn-filter">
+          🔍 Filtrar
+        </button>
+        <button onclick="limparFiltros()" class="btn-clear-filter">
+          🗑️ Limpar
+        </button>
+      </div>
+    </div>
+    
+    <!-- Lista de uploads -->
+    <div id="lista-uploads">
+      <div class="loading">
+        <div class="spinner"></div>
+        <p><strong>Carregando uploads...</strong></p>
+      </div>
+    </div>
+  </div>
+  
+  <script src="script.js"></script>
+  <script>
+    let tipoUsuario = localStorage.getItem('tipoUsuario') || 'codificador';
+    let podeExcluir = tipoUsuario === 'administrador' || tipoUsuario === 'editor';
+    let todosArquivos = [];
+    let arquivosFiltrados = [];
+    
+    async function carregarUploads() {
+      const lista = document.getElementById('lista-uploads');
+      lista.innerHTML = `
+        <div class="loading">
+          <div class="spinner"></div>
+          <p><strong>Carregando uploads...</strong></p>
+        </div>
+      `;
+      
+      try {
+        const response = await fetch('http://localhost:5000/listar_uploads');
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+        
+        const arquivos = await response.json();
+        document.getElementById('status-servidor').textContent = '✅ Online';
+        document.getElementById('total-arquivos').textContent = arquivos.length;
+        
+        todosArquivos = arquivos;
+        arquivosFiltrados = arquivos;
+        document.getElementById('arquivos-filtrados').textContent = arquivos.length;
+        
+        renderizarUploads(arquivos);
+      } catch (error) {
+        console.error('Erro ao carregar uploads:', error);
+        document.getElementById('status-servidor').textContent = '❌ Offline';
+        
+        lista.innerHTML = `
+          <div class="error-display">
+            <h3>❌ Erro ao carregar uploads</h3>
+            <p><strong>Problema:</strong> ${error.message}</p>
+            <button onclick="carregarUploads()" class="btn-export btn-success">
+              🔄 Tentar Novamente
+            </button>
+          </div>
+        `;
+      }
+    }
+    
+    function renderizarUploads(arquivos) {
+      const lista = document.getElementById('lista-uploads');
+      
+      if (!arquivos || arquivos.length === 0) {
+        lista.innerHTML = `
+          <div class="empty-state">
+            <h3>📁 Nenhum arquivo encontrado</h3>
+            <p>Não há uploads no sistema ou nenhum arquivo corresponde aos filtros aplicados.</p>
+          </div>
+        `;
+        return;
+      }
+      
+      let html = '<div class="uploads-grid">';
+      
+      arquivos.forEach(arquivo => {
+        const tamanhoFormatado = formatarTamanho(arquivo.tamanho);
+        const extensao = arquivo.nome.split('.').pop().toLowerCase();
+        const icone = getIconeArquivo(extensao);
+        
+        html += `
+          <div class="upload-card">
+            <div class="upload-header">
+              <span class="upload-icon">${icone}</span>
+              <span class="upload-name" title="${arquivo.nome}">${truncarNome(arquivo.nome, 25)}</span>
+            </div>
+            <div class="upload-info">
+              <small><strong>Tamanho:</strong> ${tamanhoFormatado}</small><br>
+              <small><strong>Modificado:</strong> ${arquivo.data_modificacao}</small>
+            </div>
+            <div class="upload-actions">
+              <button onclick="abrirArquivo('${arquivo.nome}')" class="btn-action btn-primary">
+                👁️ Ver
+              </button>
+              <button onclick="baixarArquivo('${arquivo.nome}')" class="btn-action btn-success" title="Baixar arquivo">
+                💾 Baixar
+              </button>
+              ${podeExcluir ? `
+                <button onclick="excluirArquivo('${arquivo.nome}')" class="btn-action btn-danger">
+                  🗑️ Excluir
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      });
+      
+      html += '</div>';
+      lista.innerHTML = html;
+    }
+
+    function aplicarFiltros() {
+      const busca = document.getElementById('filtro-busca').value.toLowerCase().trim();
+      const tipo = document.getElementById('filtro-tipo').value;
+      const tamanho = document.getElementById('filtro-tamanho').value;
+
+      arquivosFiltrados = todosArquivos.filter(arquivo => {
+        // Filtro de busca por nome
+        if (busca) {
+          const textoCompleto = `${arquivo.nome} ${formatarTamanho(arquivo.tamanho)}`.toLowerCase();
+          if (!textoCompleto.includes(busca)) {
+            return false;
+          }
+        }
+
+        // Filtro por tipo de arquivo
+        if (tipo) {
+          const extensao = arquivo.nome.split('.').pop().toLowerCase();
+          const tipoArquivo = getTipoArquivo(extensao);
+          if (tipoArquivo !== tipo) {
+            return false;
+          }
+        }
+
+        // Filtro por tamanho
+        if (tamanho) {
+          const bytes = arquivo.tamanho;
+          switch (tamanho) {
+            case 'pequeno':
+              if (bytes >= 1024 * 1024) return false; // >= 1MB
+              break;
+            case 'medio':
+              if (bytes < 1024 * 1024 || bytes > 10 * 1024 * 1024) return false; // 1-10MB
+              break;
+            case 'grande':
+              if (bytes <= 10 * 1024 * 1024) return false; // > 10MB
+              break;
+          }
+        }
+
+        return true;
+      });
+
+      document.getElementById('arquivos-filtrados').textContent = arquivosFiltrados.length;
+      renderizarUploads(arquivosFiltrados);
+      
+      // Mostra resultado do filtro
+      const totalFiltros = (busca ? 1 : 0) + (tipo ? 1 : 0) + (tamanho ? 1 : 0);
+      if (totalFiltros > 0) {
+        alert(`🔍 ${arquivosFiltrados.length} arquivo(s) encontrado(s) com os filtros aplicados`);
+      }
+    }
+
+    function limparFiltros() {
+      document.getElementById('filtro-busca').value = '';
+      document.getElementById('filtro-tipo').value = '';
+      document.getElementById('filtro-tamanho').value = '';
+      
+      arquivosFiltrados = todosArquivos;
+      document.getElementById('arquivos-filtrados').textContent = todosArquivos.length;
+      renderizarUploads(arquivosFiltrados);
+      
+      alert('🗑️ Filtros limpos');
+    }
+
+    function getTipoArquivo(extensao) {
+      const tipos = {
+        // Imagens
+        'jpg': 'imagem', 'jpeg': 'imagem', 'png': 'imagem', 'gif': 'imagem', 'bmp': 'imagem',
+        // Documentos
+        'pdf': 'documento', 'doc': 'documento', 'docx': 'documento', 'txt': 'documento',
+        // Vídeos
+        'mp4': 'video', 'avi': 'video', 'mov': 'video', 'wmv': 'video',
+        // Áudios
+        'mp3': 'audio', 'wav': 'audio', 'ogg': 'audio', 'm4a': 'audio',
+        // Arquivos
+        'zip': 'arquivo', 'rar': 'arquivo', 'xls': 'arquivo', 'xlsx': 'arquivo'
+      };
+      return tipos[extensao] || 'arquivo';
+    }
+    
+    function getIconeArquivo(extensao) {
+      const icones = {
+        'pdf': '📄',
+        'doc': '📝', 'docx': '📝',
+        'xls': '📊', 'xlsx': '📊',
+        'jpg': '🖼️', 'jpeg': '🖼️', 'png': '🖼️', 'gif': '🖼️',
+        'mp4': '🎥', 'avi': '🎥', 'mov': '🎥',
+        'mp3': '🎵', 'wav': '🎵',
+        'txt': '📃',
+        'zip': '📦', 'rar': '📦'
+      };
+      return icones[extensao] || '📄';
+    }
+    
+    function formatarTamanho(bytes) {
+      if (bytes === 0) return '0 Bytes';
+      const k = 1024;
+      const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+      const i = Math.floor(Math.log(bytes) / Math.log(k));
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+    
+    function truncarNome(nome, maxLength) {
+      if (nome.length <= maxLength) return nome;
+      return nome.substring(0, maxLength) + '...';
+    }
+    
+    function abrirArquivo(nome) {
+      const url = `http://localhost:5000/uploads/${nome}`;
+      window.open(url, '_blank');
+    }
+    
+    async function baixarArquivo(nome) {
+      try {
+        // Mostra loading
+        const button = event.target;
+        const originalText = button.innerHTML;
+        button.innerHTML = '⏳ Baixando...';
+        button.disabled = true;
+
+        // Faz o download via fetch
+        const response = await fetch(`http://localhost:5000/uploads/${nome}`);
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        // Converte para blob
+        const blob = await response.blob();
+        
+        // Cria URL temporária
+        const url = URL.createObjectURL(blob);
+        
+        // Cria link temporário e força download
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = nome;
+        
+        // Adiciona ao DOM, clica e remove
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        
+        // Limpa a URL temporária
+        URL.revokeObjectURL(url);
+        
+        // Restaura o botão
+        button.innerHTML = originalText;
+        button.disabled = false;
+        
+        // Mostra sucesso
+        alert(`✅ Download iniciado: ${nome}`);
+        
+      } catch (error) {
+        console.error('Erro no download:', error);
+        
+        // Restaura o botão em caso de erro
+        const button = event.target;
+        button.innerHTML = '💾 Baixar';
+        button.disabled = false;
+        
+        // Tenta método alternativo (abrir em nova aba)
+        if (confirm(`❌ Erro no download: ${error.message}\n\n🔄 Tentar abrir o arquivo em nova aba?`)) {
+          window.open(`http://localhost:5000/uploads/${nome}`, '_blank');
+        }
+      }
+    }
+
+    // Função para detectar tipo MIME do arquivo
+    function getMimeType(filename) {
+      const ext = filename.split('.').pop().toLowerCase();
+      const mimeTypes = {
+        'pdf': 'application/pdf',
+        'jpg': 'image/jpeg', 'jpeg': 'image/jpeg',
+        'png': 'image/png',
+        'gif': 'image/gif',
+        'mp4': 'video/mp4',
+        'mp3': 'audio/mpeg',
+        'wav': 'audio/wav',
+        'doc': 'application/msword',
+        'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'xls': 'application/vnd.ms-excel',
+        'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'txt': 'text/plain',
+        'zip': 'application/zip',
+        'rar': 'application/x-rar-compressed'
+      };
+      return mimeTypes[ext] || 'application/octet-stream';
+    }
+    
+    async function excluirArquivo(nome) {
+      if (!confirm(`❌ Deseja realmente excluir o arquivo "${nome}"?`)) {
+        return;
+      }
+      
+      try {
+        const response = await fetch('http://localhost:5000/excluir_upload', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            filename: nome,
+            tipo_usuario: tipoUsuario,
+            usuario: localStorage.getItem('usuarioLogado') || 'admin'
+          })
+        });
+        
+        const result = await response.json();
+        
+        if (result.status === 'ok') {
+          alert('✅ Arquivo excluído com sucesso!');
+          carregarUploads();
+        } else {
+          alert('❌ Erro ao excluir: ' + result.mensagem);
+        }
+      } catch (error) {
+        alert('❌ Erro na comunicação: ' + error.message);
+      }
+    }
+    
+    // Inicialização
+    document.addEventListener('DOMContentLoaded', function() {
+      // Botão voltar
+      document.getElementById('btnVoltar').addEventListener('click', function() {
+        const tipoUsuario = localStorage.getItem('tipoUsuario');
+        let destino = 'index.html';
+        
+        if (tipoUsuario === 'administrador') {
+          destino = 'admin.html';
+        } else if (tipoUsuario === 'editor') {
+          destino = 'editor.html';
+        } else if (tipoUsuario === 'codificador') {
+          destino = 'codificador.html';
+        }
+        
+        window.location.href = destino;
+      });
+
+      // Filtros em tempo real para busca
+      document.getElementById('filtro-busca').addEventListener('input', function() {
+        clearTimeout(this.searchTimeout);
+        this.searchTimeout = setTimeout(aplicarFiltros, 300);
+      });
+
+      // Aplicar filtros quando mudar os selects
+      document.getElementById('filtro-tipo').addEventListener('change', aplicarFiltros);
+      document.getElementById('filtro-tamanho').addEventListener('change', aplicarFiltros);
+      
+      carregarUploads();
+    });
+  </script>
+  
+  <style>
+    .uploads-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 20px;
+      margin: 20px 0;
+    }
+    
+    .upload-card {
+      background: var(--container-bg);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 15px var(--shadow-color);
+      transition: all 0.3s ease;
+      border-left: 4px solid var(--info-color);
+    }
+    
+    .upload-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px var(--shadow-color);
+    }
+    
+    .upload-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+    
+    .upload-icon {
+      font-size: 24px;
+    }
+    
+    .upload-name {
+      font-weight: 600;
+      color: var(--primary-color);
+    }
+    
+    .upload-info {
+      margin-bottom: 15px;
+      color: var(--text-color);
+      line-height: 1.4;
+    }
+    
+    .upload-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    
+    .btn-action {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    
+    .btn-action:hover {
+      transform: translateY(-2px);
+    }
+    
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--secondary-color);
+    }
+
+    /* Estilos dos Filtros - IGUAL À IMAGEM */
+    .filter-section {
+      background: var(--container-bg);
+      border-radius: 12px;
+      padding: 25px;
+      margin: 25px 0;
+      box-shadow: 0 4px 15px var(--shadow-color);
+    }
+
+    .filter-title {
+      color: var(--primary-color);
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .filter-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .filter-input, .filter-select {
+      padding: 12px 15px;
+      border: 2px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 14px;
+      background: var(--input-bg);
+      color: var(--text-color);
+      transition: all 0.3s ease;
+    }
+
+    .filter-input:focus, .filter-select:focus {
+      outline: none;
+      border-color: var(--info-color);
+      box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.1);
+    }
+
+    .filter-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    .btn-filter, .btn-clear-filter {
+      padding: 15px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-filter {
+      background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+      color: white;
+    }
+
+    .btn-clear-filter {
+      background: linear-gradient(135deg, var(--primary-color), var(--primary-hover));
+      color: white;
+    }
+
+    .btn-filter:hover, .btn-clear-filter:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+    }
+
+    @media (max-width: 768px) {
+      .filter-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .filter-buttons {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+    }
+  </style>
+</body>
+</html>

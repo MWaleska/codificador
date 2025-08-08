@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Editor - Sistema de Arquivologia</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<button id="theme-toggle" class="theme-toggle">🌙</button>
+  <div class="main-container">
+  <img src="fcja.png" class="logo" alt="Logo" />
+  <h2>Bem-vindo, Editor</h2>
+  <button onclick="logout()">Sair</button>
+      
+  <div class="nav-buttons">
+    <button onclick="irParaVisualizarDocumentos()">Buscar Documentos</button>
+    <button onclick="irParaVerUploads()">Ver Uploads</button>
+    <button onclick="irParaHistoricoExportacoes()">Histórico Exportações</button>
+  </div>
+        <h3>Inserir Dados Arquivologia</h3>
+  <form id="formDados">
+    <input type="text" placeholder="Arquivo" name="Arquivo" required />
+    <select name="TipoArquivo" id="tipoArquivo">
+      <option value="" disabled selected hidden>Tipo do Arquivo (opcional)</option>
+      <option value="Pessoal">Pessoal</option>
+      <option value="SPG">SPG</option>
+      <option value="Familiares">Familiares</option>
+    </select>
+    <input type="text" placeholder="Fundo/Coleção" name="Fundo" required />
+    <input type="text" placeholder="Grupo" name="Grupo" required />
+    <input type="text" placeholder="Subgrupo" name="Subgrupo" required />
+    <input type="text" placeholder="Série/Espécie" name="Serie" required />
+    <input type="text" placeholder="Tipo Documental" name="Tipo" required />
+    <input type="text" placeholder="Dossiê" name="Dossie" required />
+    <input type="number" name="Qtd" placeholder="Quantidade de Documentos" min="1" max="10000"/>
+    <input type="text" placeholder="Datas-limite" name="Datas"/>
+    <input type="hidden" id="arquivo_nome_salvo" />
+    <button type="submit">Salvar Dados</button>
+  </form>
+        <hr style="margin: 30px 0;" />
+        <h3>Upload de Arquivos (Imagem, Vídeo, Áudio)</h3>
+  <form id="formUpload" enctype="multipart/form-data">
+    <input type="file" id="arquivoUpload" name="arquivo" />
+    <button type="submit">Enviar arquivo</button>
+  </form>
+</div>
+  <script src="script.js"></script>
+<script>
+  // Configurar tipo de usuário SEMPRE ao carregar a página
+  localStorage.setItem('tipoUsuario', 'editor'); // Corrected from 'codificador'
+  // Funções de navegação específicas para editor
+  function irParaVisualizarDocumentos() {
+    // Garantir que o tipo de usuário está correto antes de navegar
+    localStorage.setItem('tipoUsuario', 'editor');
+    window.location.href = 'visualizar.html';
+  }
+  function irParaVerUploads() {
+    localStorage.setItem('tipoUsuario', 'editor');
+    window.location.href = 'uploads.html';
+  }
+  function irParaHistoricoExportacoes() {
+    localStorage.setItem('tipoUsuario', 'editor');
+    window.location.href = 'exportacoes.html';
+  }
+      document.addEventListener("DOMContentLoaded", () => {
+    // Garantir que o tipo de usuário está correto ao carregar a página
+    localStorage.setItem('tipoUsuario', 'editor'); // Corrected from 'codificador'
+    // Upload de arquivos
+    const formUpload = document.getElementById('formUpload');
+    if (formUpload) {
+      formUpload.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const arquivoInput = document.getElementById("arquivoUpload");
+        if (arquivoInput.files.length === 0) {
+          alert("Selecione um arquivo para enviar.");
+          return;
+        }
+        const formData = new FormData();
+        formData.append("arquivo", arquivoInput.files[0]);
+        formData.append("usuario", localStorage.getItem('usuarioLogado') || 'editor'); // Changed default user
+        fetch('http://localhost:5000/upload_arquivo', {
+          method: 'POST',
+          body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+          if(data.status === 'ok') {
+            alert('Arquivo enviado com sucesso!');
+            document.getElementById("arquivo_nome_salvo").value = data.nome_arquivo;
+            this.reset();
+          } else {
+            alert('Erro: ' + (data.mensagem || 'Falha no upload'));
+          }
+        })
+        .catch(err => {
+          console.error(err);
+          alert('Erro na requisição');
+        });
+      });
+    }
+          // === SALVAR DADOS ARQUIVOLOGIA ===
+    const formDados = document.getElementById("formDados");
+    if (formDados) {
+      formDados.addEventListener("submit", function (e) {
+        e.preventDefault();
+        const formData = new FormData(formDados);
+        const data = {};
+        for (let [key, value] of formData.entries()) {
+          data[key] = value;
+        }
+        // Adicionar o nome do arquivo salvo do upload, se houver
+        const arquivoNomeSalvo = document.getElementById("arquivo_nome_salvo").value;
+        if (arquivoNomeSalvo) {
+          data.arquivo_nome = arquivoNomeSalvo;
+        }
+        // Adicionar o usuário logado
+        data.usuario = localStorage.getItem('usuarioLogado') || 'editor'; // Changed default user
+                  fetch("http://localhost:5000/salvar_dados", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        })
+          .then((res) => res.json())
+          .then((result) => {
+            if (result.status === "ok") {
+              alert("Dados de arquivologia salvos com sucesso!");
+              formDados.reset();
+              document.getElementById("arquivo_nome_salvo").value = ''; // Limpar após salvar
+            } else {
+              alert("Erro ao salvar dados: " + (result.mensagem || "Erro desconhecido"));
+            }
+          })
+          .catch((err) => {
+            console.error("Erro na requisição de salvar dados:", err);
+            alert("Erro na comunicação com o servidor ao salvar dados.");
+          });
+      });
+    }
+  });
+</script>
+</body>
+</html>

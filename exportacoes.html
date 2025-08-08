@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Histórico de Exportações - Sistema de Arquivologia</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    :root {
+      --bg-color: #f5f5f5;
+      --container-bg: white;
+      --text-color: #333;
+      --primary-color: #b30000;
+      --primary-hover: #990000;
+      --success-color: #28a745;
+      --success-hover: #20c997;
+      --info-color: #007bff;
+      --info-hover: #17a2b8;
+      --warning-color: #ffc107;
+      --warning-hover: #fd7e14;
+      --secondary-color: #6c757d;
+      --secondary-hover: #495057;
+      --border-color: #ddd;
+      --input-bg: white;
+      --table-header-bg: #f8f9fa;
+      --shadow-color: rgba(0, 0, 0, 0.1);
+      --selected-bg: #e3f2fd;
+      --primary-color-rgb: 179, 0, 0;
+    }
+    [data-theme="dark"] {
+      --bg-color: #1a1a1a;
+      --container-bg: #2d2d2d;
+      --text-color: #e0e0e0;
+      --primary-color: #ff4444;
+      --primary-hover: #ff6666;
+      --success-color: #4CAF50;
+      --success-hover: #66BB6A;
+      --info-color: #61DAFB;
+      --info-hover: #2196F3;
+      --warning-color: #FFD700;
+      --warning-hover: #FFA000;
+      --secondary-color: #999999;
+      --secondary-hover: #777777;
+      --border-color: #555;
+      --input-bg: #3d3d3d;
+      --table-header-bg: #404040;
+      --shadow-color: rgba(0, 0, 0, 0.3);
+      --selected-bg: #4A90E2;
+      --primary-color-rgb: 255, 68, 68;
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: var(--bg-color);
+      color: var(--text-color);
+      font-family: sans-serif;
+      padding: 20px;
+      margin: 0;
+      min-height: 100vh;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+    .theme-toggle {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 50px;
+      height: 50px;
+      font-size: 20px;
+      cursor: pointer;
+      z-index: 1000;
+      transition: background-color 0.3s ease;
+    }
+    .theme-toggle:hover {
+      background: var(--primary-hover);
+    }
+    .main-container {
+      background: var(--container-bg);
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px var(--shadow-color);
+      width: calc(100% - 40px);
+      max-width: none;
+      margin: 0 auto;
+      transition: background-color 0.3s ease;
+      animation: fadeIn 0.5s ease-out;
+    }
+    .logo {
+      width: 100px;
+      margin: 10px auto;
+      display: block;
+    }
+    h1, h2, h3 {
+      text-align: center;
+      color: var(--primary-color);
+    }
+    h2 {
+      font-size: 2.2em;
+      font-weight: 600;
+      margin-bottom: 30px;
+    }
+    .nav-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 30px;
+      justify-content: center;
+    }
+    .nav-buttons button {
+      flex: 1;
+      min-width: 150px;
+    }
+    .btn-main {
+      background: var(--primary-color);
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.1s ease;
+      padding: 15px 25px;
+      border-radius: 5px;
+      font-size: 16px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .btn-main:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+    .btn-main:active {
+      transform: translateY(0);
+    }
+    .status-info {
+      background: var(--container-bg);
+      border-radius: 10px;
+      padding: 20px;
+      margin: 25px 0;
+      border-left: 5px solid var(--primary-color);
+      text-align: left;
+      box-shadow: 0 2px 10px var(--shadow-color);
+      transition: all 0.3s ease;
+    }
+    .status-info h3 {
+      color: var(--primary-color);
+      margin-bottom: 15px;
+      font-size: 1.2em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-text {
+      color: var(--text-color);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .status-text strong {
+      color: var(--primary-color);
+    }
+    .filter-section {
+      margin: 30px 0;
+      background: var(--container-bg);
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px var(--shadow-color);
+    }
+    .filter-section h3 {
+      color: var(--primary-color);
+      margin-bottom: 20px;
+      font-size: 1.2em;
+    }
+    .filter-grid {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .filter-grid input,.filter-grid select {
+      flex: 1;
+      min-width: 150px;
+    }
+    .search-input {
+      width: 100%;
+      margin: 5px 0;
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border-color);
+      background: var(--input-bg);
+      color: var(--text-color);
+      transition: border-color 0.3s ease, background-color 0.3s ease;
+      box-sizing: border-box;
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 5px rgba(179, 0, 0, 0.3);
+    }
+    .filter-buttons {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .filter-buttons button {
+      width: auto;
+      min-width: 100px;
+    }
+    .btn-search {
+      background: var(--primary-color);
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.1s ease;
+      padding: 10px 15px;
+      border-radius: 5px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .btn-search:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+    .btn-search:active {
+      transform: translateY(0);
+    }
+    .btn-clear {
+      background: var(--primary-color);
+      color: white;
+    }
+    .exports-table-container {
+      margin: 30px 0;
+      background: var(--container-bg);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px var(--shadow-color);
+      width: 100%;
+      overflow-x: auto;
+    }
+    .exports-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--container-bg);
+    }
+    .exports-table th {
+      background: var(--table-header-bg);
+      font-weight: bold;
+      color: var(--text-color);
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 14px;
+      white-space: nowrap;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .exports-table td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+      font-size: 13px;
+      vertical-align: middle;
+      color: var(--text-color);
+      transition: all 0.2s ease;
+    }
+    .exports-table tr:hover {
+      background: rgba(179, 0, 0, 0.05);
+    }
+    .col-icon {
+      width: 60px;
+      text-align: center;
+      font-size: 24px;
+    }
+    .col-nome {
+      min-width: 200px;
+      max-width: 250px;
+    }
+    .col-formato {
+      width: 100px;
+      text-align: center;
+    }
+    .col-usuario {
+      width: 120px;
+    }
+    .col-data {
+      width: 150px;
+    }
+    .col-docs {
+      width: 80px;
+      text-align: center;
+    }
+    .col-tamanho {
+      width: 100px;
+      text-align: right;
+    }
+    .col-acoes {
+      width: 200px;
+      text-align: center;
+    }
+    .format-badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: white;
+    }
+    .format-excel {
+      background: var(--success-color);
+    }
+    .format-word {
+      background: var(--info-color);
+    }
+    .file-name {
+      font-weight: 600;
+      color: var(--primary-color);
+      display: block;
+      margin-bottom: 4px;
+    }
+    .file-description {
+      font-size: 12px;
+      color: var(--secondary-color);
+      font-style: italic;
+    }
+    .docs-count {
+      background: var(--info-color);
+      color: white;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 12px;
+      display: inline-block;
+      min-width: 30px;
+      text-align: center;
+    }
+    .file-size {
+      font-weight: 600;
+      color: var(--secondary-color);
+    }
+    .action-buttons-horizontal {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 120px;
+    }
+    .btn-action-small {
+      background: var(--primary-color);
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.1s ease;
+      padding: 6px 10px;
+      border-radius: 5px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .btn-action-small:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+    .btn-action-small:active {
+      transform: translateY(0);
+    }
+    .btn-download-small {
+      background: var(--success-color);
+    }
+    .btn-download-small:hover {
+      background: var(--success-hover);
+    }
+    .btn-preview-small {
+      background: var(--info-color);
+    }
+    .btn-preview-small:hover {
+      background: var(--info-hover);
+    }
+    .btn-delete-small {
+      background: var(--primary-color);
+    }
+    .btn-delete-small:hover {
+      background: var(--primary-hover);
+    }
+    .preview-modal {
+      display: none;
+      position: fixed;
+      z-index: 1000;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(5px);
+    }
+    .preview-content {
+      background: var(--container-bg);
+      margin: 2% auto;
+      padding: 30px;
+      border-radius: 10px;
+      width: 90%;
+      max-width: 1000px;
+      max-height: 90vh;
+      overflow-y: auto;
+      position: relative;
+      box-shadow: 0 0 20px var(--shadow-color);
+    }
+    .preview-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid var(--border-color);
+    }
+    .close-preview {
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      font-size: 20px;
+      cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    .close-preview:hover {
+      background: var(--primary-hover);
+    }
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--secondary-color);
+      background: var(--container-bg);
+      border-radius: 10px;
+      margin: 30px 0;
+      border: 2px dashed var(--border-color);
+    }
+    .empty-icon {
+      font-size: 60px;
+      margin-bottom: 20px;
+      opacity: 0.6;
+    }
+    .empty-state h3 {
+      font-size: 1.5em;
+      margin-bottom: 15px;
+      color: var(--primary-color);
+    }
+    .loading {
+      text-align: center;
+      padding: 50px;
+      color: var(--secondary-color);
+    }
+    .loading .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid var(--border-color);
+      border-top: 4px solid var(--primary-color);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 20px;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .error-display, .success-display {
+      padding: 20px;
+      border-radius: 10px;
+      margin: 20px 0;
+      text-align: left;
+      box-shadow: 0 2px 10px var(--shadow-color);
+    }
+    .error-display {
+      background: #f8d7da;
+      border: 2px solid #dc3545;
+      color: #721c24;
+    }
+    .success-display {
+      background: #d4edda;
+      border: 2px solid #28a745;
+      color: #155724;
+    }
+    .toast-notification {
+      position: fixed;
+      top: 80px;
+      right: 20px;
+      padding: 15px 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px var(--shadow-color);
+      z-index: 1001;
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: toast-slide-in 0.5s ease-out;
+      max-width: 350px;
+    }
+    @keyframes toast-slide-in {
+      from {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+    .toast-notification.success {
+      background: var(--success-color);
+      color: white;
+    }
+    .toast-notification.error {
+      background: var(--primary-color);
+      color: white;
+    }
+    .toast-notification.warning {
+      background: var(--warning-color);
+      color: #212529;
+    }
+    .toast-notification.info {
+      background: var(--info-color);
+      color: white;
+    }
+    .preview-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 20px 0;
+      background: var(--container-bg);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 10px var(--shadow-color);
+    }
+    .preview-table th,.preview-table td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .preview-table th {
+      background: var(--table-header-bg);
+      font-weight: bold;
+      color: var(--text-color);
+    }
+    .preview-table tr:hover {
+      background: rgba(179, 0, 0, 0.05);
+    }
+    @media (max-width: 768px) {
+      body {
+        padding: 15px;
+      }
+      .main-container {
+        width: calc(100% - 30px);
+        padding: 20px;
+      }
+      .nav-buttons,
+      .filter-grid,
+      .filter-buttons {
+        flex-direction: column;
+      }
+      .exports-table {
+        font-size: 12px;
+        min-width: 800px;
+      }
+      .exports-table th,
+      .exports-table td {
+        padding: 8px;
+      }
+      .action-buttons-horizontal {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .btn-action-small {
+        font-size: 10px;
+        padding: 5px 8px;
+      }
+      .preview-content {
+        margin: 5% auto;
+        width: 95%;
+        padding: 20px;
+      }
+      .toast-notification {
+        right: 15px;
+        left: 15px;
+        max-width: none;
+      }
+      h2 {
+        font-size: 1.8em;
+      }
+    }
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .main-container {
+      animation: fadeIn 0.5s ease-out;
+    }
+    input, button, select {
+      width: 100%;
+      margin: 5px 0;
+      padding: 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border-color);
+      background: var(--input-bg);
+      color: var(--text-color);
+      transition: border-color 0.3s ease, background-color 0.3s ease;
+      box-sizing: border-box;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: 0 0 5px rgba(179, 0, 0, 0.3);
+    }
+    button {
+      background: var(--primary-color);
+      color: white;
+      font-weight: bold;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.3s ease, transform 0.1s ease;
+    }
+    button:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+    button:active {
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <button id="theme-toggle" class="theme-toggle">🌙</button>
+<div class="main-container">
+  <img src="fcja.png" class="logo" alt="Logo FCJA" />
+  <h2>📊 Histórico de Exportações</h2>
+  <div class="nav-buttons">
+    <button id="btnVoltar" class="btn-main">← Voltar</button>
+    <button onclick="carregarExportacoes()" class="btn-main" style="background: linear-gradient(135deg, var(--success-color), var(--success-hover));">
+      🔄 Atualizar Lista
+    </button>
+  </div>
+  <div class="status-info">
+    <h3>📈 Status das Exportações</h3>
+    <div class="status-text">
+      <strong>Total de exportações:</strong> <span id="total-exportacoes">0</span><br>
+      <strong>Última exportação:</strong> <span id="ultima-exportacao">Nenhuma</span><br>
+      <strong>Servidor:</strong> <span id="status-servidor">🔄 Verificando...</span>
+    </div>
+  </div>
+  <div class="filter-section">
+    <h3>🔍 Filtros de Busca Avançada</h3>
+    <div class="filter-grid">
+      <input
+        type="text"
+        id="filtro-busca"
+        placeholder="🔍 Buscar por nome, usuário, formato..."
+        class="search-input"
+      />
+      <select id="filtro-formato" class="search-input">
+        <option value="">Todos os formatos</option>
+        <option value="excel">📊 Excel</option>
+        <option value="word">📄 Word</option>
+      </select>
+      <select id="filtro-periodo" class="search-input">
+        <option value="">Todos os períodos</option>
+        <option value="hoje">Hoje</option>
+        <option value="semana">Esta semana</option>
+        <option value="mes">Este mês</option>
+      </select>
+    </div>
+    <div class="filter-buttons">
+      <button onclick="aplicarFiltros()" class="btn-search">
+        🔍 Filtrar
+      </button>
+      <button onclick="limparFiltros()" class="btn-search btn-clear">
+        🗑️ Limpar
+      </button>
+    </div>
+  </div>
+  <div id="lista-exportacoes">
+    <div class="loading">
+      <div class="spinner"></div>
+      <p><strong>Carregando exportações...</strong></p>
+      <p><small>Conectando com o servidor...</small></p>
+    </div>
+  </div>
+</div>
+<div id="preview-modal" class="preview-modal">
+  <div class="preview-content">
+    <div class="preview-header">
+      <h3 id="preview-title">📋 Preview da Exportação</h3>
+      <button class="close-preview" onclick="fecharPreview()">×</button>
+    </div>
+    <div id="preview-body">
+    </div>
+  </div>
+</div>
+<script src="script.js"></script>
+<script>
+  let todasExportacoes = [];
+  let exportacoesFiltradas = [];
+  let tipoUsuario = localStorage.getItem('tipoUsuario') || 'codificador';
+  function validarExportacao(exp) {
+    return {
+      id: exp.id || `temp_${Date.now()}`,
+      nome_arquivo: exp.nome_arquivo || 'Arquivo sem nome',
+      formato: exp.formato || 'unknown',
+      usuario: exp.usuario || 'N/A',
+      data_exportacao: exp.data_exportacao || new Date().toISOString(),
+      total_documentos: exp.total_documentos || 0,
+      tamanho_arquivo: exp.tamanho_arquivo || 0,
+      descricao: exp.descricao || '',
+      caminho_arquivo: exp.caminho_arquivo || '',
+      documentos_ids: exp.documentos_ids || []
+    };
+  }
+  async function carregarExportacoes() {
+    const lista = document.getElementById('lista-exportacoes');
+    lista.innerHTML = `
+      <div class="loading">
+        <div class="spinner"></div>
+        <p><strong>Carregando exportações...</strong></p>
+        <p><small>Conectando com o servidor...</small></p>
+      </div>
+    `;
+    try {
+      const healthResponse = await fetch('http://localhost:5000/health');
+      if (!healthResponse.ok) {
+        throw new Error('Servidor offline');
+      }
+      document.getElementById('status-servidor').textContent = '✅ Online';
+      const response = await fetch('http://localhost:5000/ver_exportacoes');
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const exportacoes = await response.json();
+      const exportacoesValidadas = Array.isArray(exportacoes)
+        ? exportacoes.map(validarExportacao)
+        : [];
+      todasExportacoes = exportacoesValidadas;
+      exportacoesFiltradas = exportacoesValidadas;
+      atualizarEstatisticas();
+      renderizarExportacoes(exportacoesValidadas);
+    } catch (error) {
+      console.error('Erro ao carregar exportações:', error);
+      document.getElementById('status-servidor').textContent = '❌ Offline';
+      lista.innerHTML = `
+        <div class="error-display">
+          <h3>❌ Erro ao carregar exportações</h3>
+          <p><strong>Problema:</strong> ${error.message}</p>
+          <div style="background: var(--selected-bg); padding: 20px; border-radius: 10px; margin: 20px 0;">
+            <h4>💡 Possíveis soluções:</h4>
+            <ul style="text-align: left; line-height: 1.6;">
+              <li>Verifique se o servidor Flask está rodando</li>
+              <li>Execute: <code>python app.py</code></li>
+              <li>Aguarde a mensagem "Running on http://localhost:5000"</li>
+              <li>Clique em "Atualizar Lista"</li>
+            </ul>
+          </div>
+          <button onclick="carregarExportacoes()" class="btn-export btn-success">
+            🔄 Tentar Novamente
+          </button>
+        </div>
+      `;
+    }
+  }
+  function renderizarExportacoes(exportacoes) {
+    const lista = document.getElementById('lista-exportacoes');
+    if (!exportacoes || exportacoes.length === 0) {
+      lista.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">📊</div>
+          <h3>Nenhuma exportação encontrada</h3>
+          <p>Ainda não há exportações registradas no sistema.</p>
+          <div style="margin-top: 30px;">
+            <p><strong>Para criar exportações:</strong></p>
+            <ol style="display: inline-block; text-align: left; margin: 15px 0;">
+              <li>Vá para "Visualizar Documentos"</li>
+              <li>Selecione os documentos desejados</li>
+              <li>Use os botões de exportação (Word/Excel)</li>
+              <li>Retorne aqui para ver o histórico</li>
+            </ol>
+          </div>
+        </div>
+      `;
+      return;
+    }
+    exportacoes.sort((a, b) => new Date(b.data_exportacao) - new Date(a.data_exportacao));
+    let html = `
+      <div class="exports-table-container">
+        <table class="exports-table">
+          <thead>
+            <tr>
+              <th class="col-icon">📄</th>
+              <th class="col-nome">Nome do Arquivo</th>
+              <th class="col-formato">Formato</th>
+              <th class="col-usuario">Usuário</th>
+              <th class="col-data">Data/Hora</th>
+              <th class="col-docs">Docs</th>
+              <th class="col-tamanho">Tamanho</th>
+              <th class="col-acoes">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+    `;
+    exportacoes.forEach((exp, index) => {
+      const formato = exp.formato || 'unknown';
+      const formatoIcon = formato === 'excel' ? '📊' : '📄';
+      const nomeArquivo = exp.nome_arquivo || 'Arquivo sem nome';
+      const usuario = exp.usuario || 'N/A';
+      const totalDocumentos = exp.total_documentos || 0;
+      const tamanhoArquivo = exp.tamanho_arquivo || 0;
+      const descricao = exp.descricao || '';
+      let dataFormatada = 'N/A';
+      try {
+        if (exp.data_exportacao) {
+          const data = new Date(exp.data_exportacao);
+          dataFormatada = data.toLocaleString('pt-BR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        }
+      } catch (error) {
+        console.warn('Erro ao formatar data:', error);
+      }
+      html += `
+        <tr>
+          <td class="col-icon">${formatoIcon}</td>
+          <td class="col-nome">
+            <div class="file-name" title="${nomeArquivo}">${truncarTexto(nomeArquivo, 30)}</div>
+            ${descricao ? `<div class="file-description" title="${descricao}">${truncarTexto(descricao, 40)}</div>` : ''}
+          </td>
+          <td class="col-formato">
+            <span class="format-badge format-${formato}">${formato.toUpperCase()}</span>
+          </td>
+          <td class="col-usuario">${usuario}</td>
+          <td class="col-data">${dataFormatada}</td>
+          <td class="col-docs">
+            <span class="docs-count">${totalDocumentos}</span>
+          </td>
+          <td class="col-tamanho">
+            <span class="file-size">${formatarTamanho(tamanhoArquivo)}</span>
+          </td>
+          <td class="col-acoes">
+            <div class="action-buttons-horizontal">
+              <button onclick="baixarExportacao('${exp.id || ''}')" class="btn-action-small btn-download-small" title="Baixar exportação">
+                💾
+              </button>
+              <button onclick="visualizarPreview('${exp.id || ''}')" class="btn-action-small btn-preview-small" title="Visualizar preview">
+                👁️
+              </button>
+              ${(tipoUsuario === 'administrador' || tipoUsuario === 'editor') ? `
+                <button onclick="excluirExportacao('${exp.id || ''}')" class="btn-action-small btn-delete-small" title="Excluir exportação">
+                  🗑️
+                </button>
+              ` : ''}
+            </div>
+          </td>
+        </tr>
+      `;
+    });
+    html += `
+            </tbody>
+        </table>
+      </div>
+    `;
+    lista.innerHTML = html;
+  }
+  function truncarTexto(texto, maxLength) {
+    if (!texto || texto.length <= maxLength) return texto;
+    return texto.substring(0, maxLength) + '...';
+  }
+  function aplicarFiltros() {
+    const busca = document.getElementById('filtro-busca').value.toLowerCase().trim();
+    const formato = document.getElementById('filtro-formato').value;
+    const periodo = document.getElementById('filtro-periodo').value;
+    exportacoesFiltradas = todasExportacoes.filter(exp => {
+      if (busca) {
+        const textoCompleto = `${exp.nome_arquivo} ${exp.usuario} ${exp.formato} ${exp.descricao || ''}`.toLowerCase();
+        if (!textoCompleto.includes(busca)) {
+          return false;
+        }
+      }
+      if (formato && exp.formato !== formato) {
+        return false;
+      }
+      if (periodo) {
+        const dataExp = new Date(exp.data_exportacao);
+        const hoje = new Date();
+        switch (periodo) {
+          case 'hoje':
+            if (dataExp.toDateString() !== hoje.toDateString()) {
+              return false;
+            }
+            break;
+          case 'semana':
+            const semanaAtras = new Date(hoje.getTime() - 7 * 24 * 60 * 60 * 1000);
+            if (dataExp < semanaAtras) {
+              return false;
+            }
+            break;
+          case 'mes':
+            const mesAtras = new Date(hoje.getFullYear(), hoje.getMonth() - 1, hoje.getDate());
+            if (dataExp < mesAtras) {
+              return false;
+            }
+            break;
+        }
+      }
+      return true;
+    });
+    renderizarExportacoes(exportacoesFiltradas);
+    if (busca || formato || periodo) {
+      mostrarToast(`🔍 ${exportacoesFiltradas.length} exportação(ões) encontrada(s)`, 'info');
+    }
+  }
+  function limparFiltros() {
+    document.getElementById('filtro-busca').value = '';
+    document.getElementById('filtro-formato').value = '';
+    document.getElementById('filtro-periodo').value = '';
+    exportacoesFiltradas = todasExportacoes;
+    renderizarExportacoes(exportacoesFiltradas);
+    mostrarToast('🗑️ Filtros limpos', 'info');
+  }
+  async function baixarExportacao(id) {
+    try {
+      const exportacao = todasExportacoes.find(exp => exp.id === id);
+      if (!exportacao) {
+        throw new Error('Exportação não encontrada');
+      }
+      const response = await fetch(`http://localhost:5000/baixar_exportacao/${id}`);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = exportacao.nome_arquivo;
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarToast(`✅ Download iniciado: ${exportacao.nome_arquivo}`, 'success');
+    } catch (error) {
+      console.error('Erro no download:', error);
+      mostrarToast('❌ Erro ao baixar exportação: ' + error.message, 'error');
+    }
+  }
+  async function visualizarPreview(id) {
+    try {
+      const exportacao = todasExportacoes.find(exp => exp.id === id);
+      if (!exportacao) {
+        throw new Error('Exportação não encontrada');
+      }
+      const modal = document.getElementById('preview-modal');
+      const title = document.getElementById('preview-title');
+      const body = document.getElementById('preview-body');
+      title.textContent = `📋 Preview: ${exportacao.nome_arquivo}`;
+      body.innerHTML = '<div class="loading"><div class="spinner"></div><p>Carregando preview...</p></div>';
+      modal.style.display = 'block';
+      const response = await fetch(`http://localhost:5000/preview_exportacao/${id}`);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const dados = await response.json();
+      let previewHtml = `
+        <div style="margin-bottom: 25px; padding: 20px; background: linear-gradient(135deg, var(--selected-bg), rgba(var(--info-color-rgb), 0.05)); border-radius: 15px; border: 1px solid rgba(var(--info-color-rgb), 0.2);">
+          <h4>📊 Informações da Exportação</h4>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
+            <div><strong>📄 Formato:</strong> ${exportacao.formato.toUpperCase()}</div>
+            <div><strong>👤 Usuário:</strong> ${exportacao.usuario}</div>
+            <div><strong>📅 Data:</strong> ${new Date(exportacao.data_exportacao).toLocaleString('pt-BR')}</div>
+            <div><strong>📊 Documentos:</strong> ${dados.length}</div>
+          </div>
+        </div>
+      `;
+      if (dados.length > 0) {
+        previewHtml += `
+          <h4>📋 Documentos (${dados.length} itens)</h4>
+          <div style="max-height: 400px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 12px;">
+            <table class="preview-table">
+              <thead>
+                <tr>
+                  <th>📄 Arquivo</th>
+                  <th>🏛️ Fundo</th>
+                  <th>👥 Grupo</th>
+                  <th>📋 Série</th>
+                  <th>🏷️ Tipo</th>
+                  <th>📅 Datas</th>
+                </tr>
+              </thead>
+              <tbody>
+        `;
+        dados.forEach(doc => {
+          previewHtml += `
+            <tr>
+              <td>${doc.Arquivo || 'N/A'}</td>
+              <td>${doc.Fundo || 'N/A'}</td>
+              <td>${doc.Grupo || 'N/A'}</td>
+              <td>${doc.Serie || 'N/A'}</td>
+              <td>${doc.Tipo || 'N/A'}</td>
+              <td>${doc.Datas || 'N/A'}</td>
+            </tr>
+          `;
+        });
+        previewHtml += `
+              </tbody>
+            </table>
+          </div>
+        `;
+      } else {
+        previewHtml += '<p style="text-align: center; color: var(--secondary-color);">Nenhum documento encontrado nesta exportação.</p>';
+      }
+      body.innerHTML = previewHtml;
+    } catch (error) {
+      console.error('Erro no preview:', error);
+      document.getElementById('preview-body').innerHTML = `
+        <div class="error-display">
+          <h4>❌ Erro ao carregar preview</h4>
+          <p>${error.message}</p>
+        </div>
+      `;
+    }
+  }
+  async function excluirExportacao(id) {
+    const exportacao = todasExportacoes.find(exp => exp.id === id);
+    if (!exportacao) {
+      mostrarToast('❌ Exportação não encontrada', 'error');
+      return;
+    }
+    const confirmacao = confirm(
+      `❌ Deseja realmente excluir a exportação?\n\n` +
+      `📄 Arquivo: ${exportacao.nome_arquivo}\n` +
+      `👤 Usuário: ${exportacao.usuario}\n` +
+      `📅 Data: ${new Date(exportacao.data_exportacao).toLocaleString('pt-BR')}\n\n` +
+      `⚠️ Esta ação não pode ser desfeita!`
+    );
+    if (!confirmacao) return;
+    try {
+      const response = await fetch(`http://localhost:5000/excluir_exportacao/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          usuario: localStorage.getItem('usuarioLogado') || 'admin',
+          tipo_usuario: tipoUsuario
+        })
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const result = await response.json();
+      if (result.status === 'ok') {
+        mostrarToast('✅ Exportação excluída com sucesso!', 'success');
+        carregarExportacoes();
+      } else {
+        throw new Error(result.mensagem || 'Erro desconhecido');
+      }
+    } catch (error) {
+      console.error('Erro ao excluir:', error);
+      mostrarToast('❌ Erro ao excluir exportação: ' + error.message, 'error');
+    }
+  }
+  function formatarTamanho(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+  function atualizarEstatisticas() {
+    document.getElementById('total-exportacoes').textContent = todasExportacoes.length;
+    if (todasExportacoes.length > 0) {
+      const maisRecente = todasExportacoes.reduce((a, b) =>
+        new Date(a.data_exportacao) > new Date(b.data_exportacao) ? a : b
+      );
+      document.getElementById('ultima-exportacao').textContent =
+        new Date(maisRecente.data_exportacao).toLocaleString('pt-BR');
+    } else {
+      document.getElementById('ultima-exportacao').textContent = 'Nenhuma';
+    }
+  }
+  function fecharPreview() {
+    document.getElementById('preview-modal').style.display = 'none';
+  }
+  function mostrarToast(mensagem, tipo = 'info') {
+    const toast = document.createElement('div');
+    toast.className = `toast-notification ${tipo}`;
+    const icon = tipo === 'success' ? '✅' :
+                 tipo === 'error' ? '❌' :
+                 tipo === 'warning' ? '⚠️' : 'ℹ️';
+    toast.innerHTML = `${icon} ${mensagem}`;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+      if (document.body.contains(toast)) {
+        toast.style.animation = 'toast-slide-in 0.5s ease-out reverse';
+        setTimeout(() => {
+          if (document.body.contains(toast)) {
+            document.body.removeChild(toast);
+          }
+        }, 500);
+      }
+    }, 4000);
+  }
+  document.addEventListener('DOMContentLoaded', function() {
+    const savedTheme = localStorage.getItem('theme') || 'light';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    const themeButton = document.getElementById('theme-toggle');
+    if (themeButton) {
+      themeButton.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+      themeButton.addEventListener('click', function() {
+        const currentTheme = document.documentElement.getAttribute('data-theme');
+        const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', newTheme);
+        localStorage.setItem('theme', newTheme);
+        this.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+      });
+    }
+    document.getElementById('btnVoltar').addEventListener('click', function() {
+      const tipoUsuario = localStorage.getItem('tipoUsuario');
+      let destino = 'index.html';
+      if (tipoUsuario === 'administrador') {
+        destino = 'admin.html';
+      } else if (tipoUsuario === 'editor') {
+        destino = 'editor.html';
+      } else if (tipoUsuario === 'codificador') {
+        destino = 'codificador.html';
+      }
+      window.location.href = destino;
+    });
+    document.getElementById('filtro-busca').addEventListener('input', function() {
+      clearTimeout(this.searchTimeout);
+      this.searchTimeout = setTimeout(aplicarFiltros, 300);
+    });
+    document.getElementById('filtro-formato').addEventListener('change', aplicarFiltros);
+    document.getElementById('filtro-periodo').addEventListener('change', aplicarFiltros);
+    document.getElementById('preview-modal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        fecharPreview();
+      }
+    });
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        fecharPreview();
+      }
+    });
+    carregarExportacoes();
+  });
+</script>
+</body>
+</html>
